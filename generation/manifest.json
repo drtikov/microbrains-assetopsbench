@@ -13,15 +13,15 @@
       "sha256": "ba8880973de68a6369cbb0ce6937d782ed61add72c85bfaae4c19f562d5fa50e"
     },
     "tasks/maintenance-decisions/bounded-pump-inspection/tests/outcomes.json": {
-      "bytes": 17519,
-      "sha256": "19c56580d5574fc440408f37a16aa43f46235050525c0461cf63b19b80e4d3f8"
+      "bytes": 18887,
+      "sha256": "e080a7e2eb9913205b0354a775329cabb9ce71ff8c2525336785eaf9cd7dc10a"
     }
   },
   "base_image_digest": "python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
   "generator": {
-    "bytes": 33292,
+    "bytes": 34172,
     "path": "generation/generate.py",
-    "sha256": "7110097679d0fb8c360eb22c0c19c2b4c5d205512aa81015755b2db43ea45cb4"
+    "sha256": "83c34c6268a0725bc41ac9292043e3070caf1beea27804d0353a62dc698a938a"
   },
   "proposal_issue": 857,
   "public_task_seed": 85701,

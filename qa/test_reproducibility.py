@@ -111,7 +111,7 @@ def test_control_12_relabeling_and_evidence_shuffling_invariance(tmp_path: Path)
 
         reward, diag = VERIFIER.grade(d_path, i_path, o_path)
         assert reward == 1, diag
-        assert diag["passed_replay_count"] == 14
+        assert diag["passed_replay_count"] == 15
 
 
 def test_no_symlinks_and_lf_line_endings_and_required_files() -> None:

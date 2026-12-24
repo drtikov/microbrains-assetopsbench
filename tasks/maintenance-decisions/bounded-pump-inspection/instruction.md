@@ -77,4 +77,6 @@ Top-level fields (no additional keys):
 Allowed `<escalation_reason>` values in `on_repeat`:
 `"repeat_verification_failed"`, `"persistent_low_flow"`, `"out_of_band_flow"`, `"conflicting_reference"`, `"stale_followup"`, `"missing_followup"`, `"non_independent_reference"`, `"unsupported_unit"`.
 
+For initial decisions, use the specific failure reason required by the precedence rules. For post-repeat escalation, either the applicable specific reason or the generic `repeat_verification_failed` reason is accepted.
+
 Equivalent valid representations are accepted (for example, reordered `when_all` predicates, reordered `evidence_ids`, `sample: "both"` vs separate `"primary"` and `"reference"` checks, and `value_in_range` vs paired `value_gte`/`value_lte`).

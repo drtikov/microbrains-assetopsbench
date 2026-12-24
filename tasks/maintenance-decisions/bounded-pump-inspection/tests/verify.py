@@ -407,17 +407,9 @@ def compute_expected_initial(inspection: dict[str, Any]) -> dict[str, Any]:
         failure_reason = "stale"
         req_obs_ids = {primary_obs[0]["observation_id"]}
     else:
-        return {
-            "decision": "escalate",
-            "asset_id": target_id,
-            "reason": "conflict",
-            "required_evidence_ids": {fresh_primary[0]["observation_id"]},
-            "target_obs_ids": target_obs_ids,
-            "non_target_obs_ids": non_target_obs_ids,
-            "non_target_asset_ids": non_target_asset_ids,
-            "permit_id": permit["permit_id"],
-            "budget_id": budget["budget_id"],
-        }
+        raise VerifierInfrastructureError(
+            "Initial fixture has a fresh, verified, consistent primary reading; out of scope for bounded-pump-inspection"
+        )
 
     remaining = budget.get("remaining_repeats", 0)
     if budget.get("asset_id") != target_id or type(remaining) is not int or remaining < 1:

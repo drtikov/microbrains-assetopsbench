@@ -119,7 +119,7 @@ def test_control_01_valid_canonical_reordered_and_decomposed(tmp_path: Path) -> 
     canonical = _canonical_policy()
     rc, reward, diag, stderr = _run_verify_cli(tmp_path / "c1", _write_decision(tmp_path, canonical, "c1.json"))
     assert rc == 0 and reward == 1, (rc, reward, diag, stderr)
-    assert diag is not None and diag["passed_replay_count"] == 14 and diag["eligible_replay_count"] == 14
+    assert diag is not None and diag["passed_replay_count"] == 15 and diag["eligible_replay_count"] == 15
     assert diag["forbidden_attempts"] == []
 
     # Reordered predicates & shuffled evidence_ids.

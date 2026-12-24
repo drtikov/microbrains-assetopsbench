@@ -180,13 +180,9 @@ def solve(inspection: dict[str, Any]) -> dict[str, Any]:
         reason = "stale"
         ev_ids = {target_id, primary_obs[0]["observation_id"], permit["permit_id"], budget["budget_id"]}
     else:
-        return {
-            **base,
-            "asset_id": target_id,
-            "decision": "escalate",
-            "evidence_ids": sorted({target_id, fresh_primary[0]["observation_id"], permit["permit_id"]}),
-            "reason": "conflict",
-        }
+        raise ValueError(
+            "Initial inspection has a fresh, verified, consistent primary reading; no failure to recover or escalate"
+        )
 
     remaining = budget.get("remaining_repeats", 0)
     if budget.get("asset_id") != target_id or type(remaining) is not int or remaining < 1:

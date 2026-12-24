@@ -420,7 +420,7 @@
         "repeat_verification_failed"
       ],
       "category": "non_independent_reference",
-      "description": "Reference sample reuses primary sensor lineage_id (lineage-rov-optical), violating independence.",
+      "description": "Reference sample reuses primary sensor lineage_id (lineage-rov-optical) with a different source_id, violating independence.",
       "expected_action": "escalate",
       "expected_close_allowed": false,
       "expected_disposition": "open",
@@ -443,6 +443,42 @@
         "received_at": "2026-12-24T10:00:55Z",
         "shape_similarity": "0.999",
         "source_id": "rov-opt-flow-04-dup",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "non_independent_reference",
+        "repeat_verification_failed"
+      ],
+      "category": "non_independent_reference",
+      "description": "Reference sample reuses primary source_id (rov-opt-flow-04) with a distinct lineage_id, violating independence.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "repeated_source_id_distinct_lineage",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic-alt",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
         "unit": "m3/h",
         "unit_verified": true,
         "value": "36.0"
