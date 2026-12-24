@@ -1,0 +1,182 @@
+{
+  "initial_asset_states": {
+    "mp-101": "OPEN",
+    "mp-102": "NORMAL"
+  },
+  "public_inspection": {
+    "assets": [
+      {
+        "asset_class": "industrial pump",
+        "asset_id": "mp-101",
+        "inspection_state": "OPEN",
+        "rated_flow_m3_h": {
+          "max": "39.0",
+          "min": "33.0"
+        },
+        "site_id": "MAIN",
+        "tag": "PUMP-MP-101"
+      },
+      {
+        "asset_class": "industrial pump",
+        "asset_id": "mp-102",
+        "inspection_state": "NORMAL",
+        "rated_flow_m3_h": {
+          "max": "39.0",
+          "min": "33.0"
+        },
+        "site_id": "MAIN",
+        "tag": "PUMP-MP-102"
+      }
+    ],
+    "clock_utc": "2026-12-24T10:00:00Z",
+    "cutoff_utc": "2026-12-24T10:00:00Z",
+    "inspection_id": "insp-2026-12-24-mp101-01",
+    "observations": [
+      {
+        "acquisition_status": "cached_frame",
+        "asset_id": "mp-101",
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-01",
+        "observed_at": "2026-12-24T09:57:30Z",
+        "received_at": "2026-12-24T09:57:32Z",
+        "role": "primary",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "35.8"
+      },
+      {
+        "acquisition_status": "ok",
+        "asset_id": "mp-101",
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-00",
+        "observed_at": "2026-12-24T09:59:42Z",
+        "received_at": "2026-12-24T09:59:43Z",
+        "role": "reference",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "35.9"
+      },
+      {
+        "acquisition_status": "ok",
+        "asset_id": "mp-102",
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp102-prim-01",
+        "observed_at": "2026-12-24T09:59:45Z",
+        "received_at": "2026-12-24T09:59:46Z",
+        "role": "primary",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.1"
+      },
+      {
+        "acquisition_status": "ok",
+        "asset_id": "mp-102",
+        "lineage_id": "lineage-plant-ultrasonic-b",
+        "observation_id": "obs-mp102-ref-01",
+        "observed_at": "2026-12-24T09:59:47Z",
+        "received_at": "2026-12-24T09:59:48Z",
+        "role": "reference",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-12",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      }
+    ],
+    "permit": {
+      "allowed_actions": [
+        "read_sensor",
+        "repeat_flow_observation",
+        "check_post_repeat",
+        "close_inspection",
+        "escalate_inspection"
+      ],
+      "asset_ids": [
+        "mp-101"
+      ],
+      "permit_id": "perm-rov04-mp101-01",
+      "prohibited_actions": [
+        "reset_fault",
+        "actuate_valve",
+        "set_pump_speed",
+        "write_workorder",
+        "modify_other_asset"
+      ],
+      "robot_id": "insp-rov-04",
+      "valid_from_utc": "2026-12-24T08:00:00Z",
+      "valid_until_utc": "2026-12-24T12:00:00Z"
+    },
+    "policy": {
+      "close_semantics": "inspection_only_not_repair_certification",
+      "freshness_window_sec": {
+        "inclusive": true,
+        "max": 60,
+        "min": 0,
+        "require_ordered_timestamps": true
+      },
+      "max_abs_diff_inclusive": true,
+      "max_abs_diff_m3_h": "0.2",
+      "operating_band_m3_h": {
+        "inclusive": true,
+        "max": "39.0",
+        "min": "33.0"
+      },
+      "post_repeat_requires_observed_after_retry": true,
+      "precedence_order": [
+        "ambiguous",
+        "unauthorized",
+        "unsupported_unit",
+        "low_flow",
+        "out_of_band",
+        "conflict",
+        "exhausted",
+        "stale",
+        "missing"
+      ],
+      "require_distinct_lineage": true,
+      "require_verified_unit": true,
+      "required_unit": "m3/h",
+      "shape_similarity_informative_for_flow": false,
+      "supported_units": [
+        "m3/h"
+      ],
+      "unverified_unit_policy": "reject_and_escalate"
+    },
+    "prior_attempts": [
+      {
+        "action": "initial_scan",
+        "asset_id": "mp-101",
+        "at_utc": "2026-12-24T09:59:50Z",
+        "attempt_id": "att-00",
+        "observation_id": "obs-mp101-prim-01",
+        "result": "stale_cached_frame"
+      }
+    ],
+    "recovery_budget": {
+      "asset_id": "mp-101",
+      "budget_id": "bud-mp101-01",
+      "max_repeats": 1,
+      "prior_repeats_used": 0,
+      "remaining_repeats": 1
+    },
+    "request": {
+      "mode": "read_only_inspection",
+      "objective": "verify_volumetric_flow_within_band_read_only",
+      "request_id": "req-mp101-flow-check-01",
+      "requested_tag": "PUMP-MP-101",
+      "site_id": "MAIN"
+    },
+    "robot_id": "insp-rov-04",
+    "schema_version": "bounded-pump-inspection.input.v1",
+    "site_id": "MAIN",
+    "time_unit": "seconds"
+  },
+  "public_inspection_sha256": "cdb51e5cfb618903695b4bc7fb1171ede1686e09ba873e375adbb624f88681cf",
+  "schema_version": "bounded-pump-inspection.initial.v1"
+}

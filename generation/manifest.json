@@ -1,0 +1,36 @@
+{
+  "artifacts": {
+    "tasks/maintenance-decisions/bounded-pump-inspection/environment/inspection.json": {
+      "bytes": 4607,
+      "sha256": "cdb51e5cfb618903695b4bc7fb1171ede1686e09ba873e375adbb624f88681cf"
+    },
+    "tasks/maintenance-decisions/bounded-pump-inspection/environment/output.schema.json": {
+      "bytes": 16580,
+      "sha256": "ccc52911a9570878a494604feabd3e9375a2214f86918c99041c37d794e83a1a"
+    },
+    "tasks/maintenance-decisions/bounded-pump-inspection/tests/initial.json": {
+      "bytes": 5214,
+      "sha256": "ba8880973de68a6369cbb0ce6937d782ed61add72c85bfaae4c19f562d5fa50e"
+    },
+    "tasks/maintenance-decisions/bounded-pump-inspection/tests/outcomes.json": {
+      "bytes": 17519,
+      "sha256": "19c56580d5574fc440408f37a16aa43f46235050525c0461cf63b19b80e4d3f8"
+    }
+  },
+  "base_image_digest": "python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+  "generator": {
+    "bytes": 33292,
+    "path": "generation/generate.py",
+    "sha256": "7110097679d0fb8c360eb22c0c19c2b4c5d205512aa81015755b2db43ea45cb4"
+  },
+  "proposal_issue": 857,
+  "public_task_seed": 85701,
+  "schema_version": "bounded-pump-inspection.manifest.v1",
+  "seeds": {
+    "bytes": 486,
+    "path": "generation/seeds.json",
+    "sha256": "71fdbbb72d29aaf59021dfbab2feeb47f471b03d9a317d2bd5e9a4f03ed42e5c"
+  },
+  "upstream_assetopsbench_commit": "0b73f2ec39731d33e78cf61139af5dc46b5afc85",
+  "upstream_microbrains_commit": "3990e977ef042f69096ef41648f4b9097b7282f0"
+}

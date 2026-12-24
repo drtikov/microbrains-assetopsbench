@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "public_task_seed": 85701,
+  "qa_control_seeds": [
+    85711,
+    85712,
+    85713,
+    85714,
+    85715
+  ],
+  "randomized_repeat_seeds": [
+    91001,
+    91002,
+    91003,
+    91004,
+    91005
+  ],
+  "notes": "public_task_seed pins the deterministic frozen public fixture and private replay outcomes. qa_control_seeds and randomized_repeat_seeds are used exclusively outside tasks/ in qa/ for relabeling, shuffling, and anti-shortcut baseline tests."
+}

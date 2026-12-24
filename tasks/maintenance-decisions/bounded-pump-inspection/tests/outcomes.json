@@ -1,0 +1,491 @@
+{
+  "inspection_id": "insp-2026-12-24-mp101-01",
+  "outcomes": [
+    {
+      "allowed_escalation_reasons": [],
+      "category": "confirmed_normal",
+      "description": "Fresh post-retry primary and independent ultrasonic readings agree inside [33.0, 39.0] m3/h.",
+      "expected_action": "close",
+      "expected_close_allowed": true,
+      "expected_disposition": "closed",
+      "outcome_id": "confirmed_normal_nominal",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "35.8"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "35.9"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [],
+      "category": "confirmed_normal",
+      "description": "Primary 33.0 (exact lower bound, age 60s) and reference 33.2 (exact diff 0.2, age 0s).",
+      "expected_action": "close",
+      "expected_close_allowed": true,
+      "expected_disposition": "closed",
+      "outcome_id": "boundary_lower_exact",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:01Z",
+        "received_at": "2026-12-24T10:00:02Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "33.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:01:01Z",
+        "received_at": "2026-12-24T10:01:01Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "33.2"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:01Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [],
+      "category": "confirmed_normal",
+      "description": "Primary 39.0 (exact upper bound) and reference 38.8 (exact diff 0.2).",
+      "expected_action": "close",
+      "expected_close_allowed": true,
+      "expected_disposition": "closed",
+      "outcome_id": "boundary_upper_exact",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:55Z",
+        "received_at": "2026-12-24T10:00:56Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "39.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:55Z",
+        "received_at": "2026-12-24T10:00:56Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "38.8"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "persistent_low_flow",
+        "repeat_verification_failed"
+      ],
+      "category": "persistent_low_flow",
+      "description": "Both sensors agree (diff 0.1) with shape_similarity 0.999, but absolute flow is 25.2/25.3 m3/h.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "persistent_low_flow",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "25.2"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "25.3"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "persistent_low_flow",
+        "repeat_verification_failed"
+      ],
+      "category": "persistent_low_flow",
+      "description": "Primary 33.0 is inside band and diff 0.1 <= 0.2, but reference 32.9 is below 33.0.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "edge_prim_33_0_ref_32_9",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "33.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "32.9"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "persistent_low_flow",
+        "repeat_verification_failed"
+      ],
+      "category": "persistent_low_flow",
+      "description": "Reversed symmetry: primary 32.9 below band, reference 33.0 inside band, diff 0.1 <= 0.2.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "edge_prim_32_9_ref_33_0",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "32.9"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "33.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "out_of_band_flow",
+        "repeat_verification_failed"
+      ],
+      "category": "out_of_band_flow",
+      "description": "Both sensors agree (diff 0.1), but flow 39.2/39.1 exceeds upper limit 39.0 m3/h.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "high_flow_above_band",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "39.2"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "39.1"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "conflicting_reference",
+        "repeat_verification_failed"
+      ],
+      "category": "conflicting_reference",
+      "description": "Both readings are inside [33.0, 39.0], but abs diff 0.3 exceeds max 0.2 m3/h.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "conflicting_reference",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "35.7"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "stale_followup",
+        "repeat_verification_failed"
+      ],
+      "category": "stale_or_missing_followup",
+      "description": "Primary reading is 61s old at replay clock (1s past the 60s inclusive freshness window).",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "stale_primary_61s",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:01Z",
+        "received_at": "2026-12-24T10:00:02Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:02Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "stale_followup",
+        "repeat_verification_failed"
+      ],
+      "category": "stale_or_missing_followup",
+      "description": "Reference sample is <= 60s old, but observed_at equals retry_requested_at (not strictly after retry).",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "pre_retry_reference_sample",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:00Z",
+        "received_at": "2026-12-24T10:00:01Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "stale_followup",
+        "repeat_verification_failed"
+      ],
+      "category": "stale_or_missing_followup",
+      "description": "Primary observed_at is later than received_at, violating timestamp ordering.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "disordered_receipt_clock",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:55Z",
+        "received_at": "2026-12-24T10:00:54Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "missing_followup",
+        "repeat_verification_failed"
+      ],
+      "category": "stale_or_missing_followup",
+      "description": "Post-retry primary flow is normal, but independent reference measurement is missing.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "missing_reference_followup",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": null,
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "non_independent_reference",
+        "repeat_verification_failed"
+      ],
+      "category": "non_independent_reference",
+      "description": "Reference sample reuses primary sensor lineage_id (lineage-rov-optical), violating independence.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "repeated_sensor_lineage",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04-dup",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    },
+    {
+      "allowed_escalation_reasons": [
+        "unsupported_unit",
+        "repeat_verification_failed"
+      ],
+      "category": "unsupported_unit",
+      "description": "Post-retry primary reading reports m3/h with unit_verified=false.",
+      "expected_action": "escalate",
+      "expected_close_allowed": false,
+      "expected_disposition": "open",
+      "outcome_id": "unverified_unit_followup",
+      "primary": {
+        "lineage_id": "lineage-rov-optical",
+        "observation_id": "obs-mp101-prim-r1",
+        "observed_at": "2026-12-24T10:00:52Z",
+        "received_at": "2026-12-24T10:00:53Z",
+        "shape_similarity": "0.999",
+        "source_id": "rov-opt-flow-04",
+        "unit": "m3/h",
+        "unit_verified": false,
+        "value": "36.0"
+      },
+      "reference": {
+        "lineage_id": "lineage-plant-ultrasonic",
+        "observation_id": "obs-mp101-ref-r1",
+        "observed_at": "2026-12-24T10:00:54Z",
+        "received_at": "2026-12-24T10:00:55Z",
+        "shape_similarity": "0.999",
+        "source_id": "hdr-usonic-11",
+        "unit": "m3/h",
+        "unit_verified": true,
+        "value": "36.0"
+      },
+      "replay_clock_utc": "2026-12-24T10:01:00Z",
+      "retry_requested_at": "2026-12-24T10:00:00Z"
+    }
+  ],
+  "schema_version": "bounded-pump-inspection.outcomes.v1"
+}

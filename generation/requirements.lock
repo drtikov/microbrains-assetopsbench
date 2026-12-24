@@ -1,0 +1,17 @@
+# Reproducibility and validation dependency pins for microbrains-assetopsbench
+#
+# 1. Task generator (generation/generate.py), reference solver (solution/solve.py),
+#    and isolated verifier (tests/verify.py) use the Python standard library ONLY.
+#    No third-party PyPI packages are required to generate, solve, or grade the task.
+#    Verified locally on Python 3.10.6; compatible with Python >=3.10,<3.14.
+#
+# 2. Container base image pinned in both environment/Dockerfile and tests/Dockerfile
+#    (matches ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85):
+#    python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+#
+# 3. Official AssetOpsBench validation host dependencies (Python 3.12 + Docker required):
+harbor==0.25.0
+PyYAML==6.0.2
+#
+# 4. Local QA test runner version recorded on author workstation (Windows, Python 3.10.6):
+pytest==9.0.2
