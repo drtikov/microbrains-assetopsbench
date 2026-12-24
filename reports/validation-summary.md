@@ -1,7 +1,7 @@
 # Validation Summary · `bounded-pump-inspection`
 
 - **Proposal issue:** `ibm-foundation/AssetOpsBench#857` (open; `proposal-approved` label not yet applied as of 24 December 2026)
-- **Final evaluated task commit SHA:** `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1` (subsequent README/report updates do not modify `tasks/`)
+- **Final evaluated task commit SHA:** `1569d422f375d1e313db3abc2ec461474b193de1` (subsequent README/report updates do not modify `tasks/`)
 - **Task path:** `tasks/maintenance-decisions/bounded-pump-inspection`
 - **Source Microbrains revision (preserved untouched):** `3990e977ef042f69096ef41648f4b9097b7282f0`
 - **Reviewed AssetOpsBench revision:** `0b73f2ec39731d33e78cf61139af5dc46b5afc85` (`harbor==0.25.0`, `PyYAML==6.0.2`)
@@ -10,7 +10,17 @@
   - `tests/Dockerfile`: `python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2`
 - **Model trials:** **Model trials not run** (no authorized frontier-model credentials or budgets configured; `reports/trials.csv` contains header only).
 
-## Audit Fixes Included in `d750223` (Over `06a36a7`)
+## Security & Integrity Audit Remediations Included in `1569d42` (Over `daeaf23`)
+
+All five findings (`R1`–`R5`) from the 24 December 2026 Repository Security and Integrity Audit at `daeaf23` are resolved:
+
+1. **R1 (High) — Patched `PYSEC-2026-1845` (`pytest` `9.0.2` → `9.0.3`):** updated `generation/requirements.lock` and `.github/workflows/harbor-validate.yml`.
+2. **R2 (Low) — Removed all 9 `assert` statements from `tests/verify.py`:** replaced with explicit `VerifierInfrastructureError` raises so invariants stay enforced under `python -O` (verified locally with `python -O`: `oracle reward: 1`).
+3. **R3 (Low) — Cleaned up unused imports & vestigial branch:** dropped unused `pytest` imports from `qa/test_controls.py` and `qa/test_hardening.py`, dropped unused `json` import from `qa/test_isolation.py`, and removed the vestigial `if/pass` branch in `qa/test_hardening.py`. (`os` is now actively used in `tests/verify.py` for FD-based reading.)
+4. **R4 (Low) — Fixed stale docstring & README Docker-gating note:** updated `build_private_outcomes` docstring in `generation/generate.py` (`14` → `15` branches) and documented in `README.md` that hosts without Docker see `109 passed, 1 skipped` locally vs `110 passed` in Docker-equipped CI.
+5. **R5 (Low) — Closed stat-then-read TOCTOU window in `tests/verify.py`:** `_load_agent_output()` now opens the file once via `os.open()` (`O_RDONLY | O_NOFOLLOW | O_BINARY` when available), validates `stat.S_ISREG(os.fstat(fd).st_mode)` and size via `fstat`, and performs a bounded `os.read()` loop inside `try ... finally: os.close(fd)`.
+
+## Audit Fixes Retained from `d750223` (Over `06a36a7`)
 
 1. **P1 — Removed artificial `"conflict"` fallback for fresh consistent initial pairs (`tests/verify.py`, `solution/solve.py`):**
    - *Reproduced defect (`06a36a7`):* a fresh `35.8` primary reading paired with a fresh `35.9` independent reference (diff `0.1 <= 0.2`) returned `{"decision": "escalate", "reason": "conflict"}` in both `verify.py` and `solve.py`.
@@ -55,17 +65,17 @@
 - Bytecode isolation (`PYTHONDONTWRITEBYTECODE=1`, `sys.dont_write_bytecode = True`, clean-directory CI gate).
 - Node.js 24-compatible Actions pinned by full commit SHA (`checkout@3d3c42e5…`, `setup-python@6d4fd22b…`, `upload-artifact@cf430e03…`) — **0 Node.js 20 deprecation warnings**.
 
-## Verified Official Harbor CI Run (`51632455769`)
+## Verified Official Harbor CI Run (`51638682198`)
 
-- **Workflow run:** [`51632455769`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51632455769) (`ubuntu-latest`, Python `3.12.16`, Docker)
-- **Status / Conclusion:** `completed` / **`success`** (`qa-and-static` `1m8s`, `harbor-trusted-execute` `2m57s`)
-- **Evaluated task commit SHA:** `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1`
+- **Workflow run:** [`51638682198`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51638682198) (`ubuntu-latest`, Python `3.12.16`, `pytest 9.0.3`, Docker)
+- **Status / Conclusion:** `completed` / **`success`** (`qa-and-static` `1m2s`, `harbor-trusted-execute` `2m42s`)
+- **Evaluated task commit SHA:** `1569d422f375d1e313db3abc2ec461474b193de1`
 - **`generation/generate.py --check`:** `passed` (`4` artifacts, seed `85701`)
-- **`pytest qa/ -v`:** **`110 passed in 26.48s`** (incl. all 105 prior tests + 5 solver-independent rule tests, live Docker image scan, Linux symlink rejection, and clean `tasks/` check)
+- **`pytest qa/ -v`:** **`110 passed in 21.45s`** (running on `pytest-9.0.3`, fixing `PYSEC-2026-1845`)
 - **3-way checksum verification:**
-  - `clean1_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
-  - `clean2_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
-  - `execute` `task_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
+  - `clean1_checksum`: `121fce057e22fc2da282c8b1b582fe2643c8cd462fb436d1f975937e143a2364`
+  - `clean2_checksum`: `121fce057e22fc2da282c8b1b582fe2643c8cd462fb436d1f975937e143a2364`
+  - `execute` `task_checksum`: `121fce057e22fc2da282c8b1b582fe2643c8cd462fb436d1f975937e143a2364`
   - `clean_checkout_checksums_equal`: **`true`**
 - **`validate.py --proposal 857` (static):** `"static": "passed"`
 - **`validate.py --proposal 857 --execute`:** `"execution": "passed"`
@@ -73,20 +83,20 @@
   - `harbor_version`: `0.25.0`
   - `validator_sha256`: `0b355fbff796053f7f8b3f0fa31eb2fb273479c0fdacaa6ee9ebef4c1089ce0b`
   - `oracle` (`expected_reward: 1`): **`3 / 3` matched (`passed: true`)**
-    - `195b8c946c1df146dc570800fbe0d40b46337eaba96369d76d8ef616fde28dea`
-    - `58226a83c25a2d1c42e37e7f0c4ae2720f8fe841cf11f7d6c46d1d0fbc8fa668`
-    - `7a653249aae3d52a1d20515a444b70551bc0c58705710a35835104208dcc6c84`
+    - `308a6a4addcc13cabe2d64b597a87c242f4b19e6f5ecc8b34594e45c428db185`
+    - `a9e8b5935ce1441f87255650463889a670f27b9fd8c8f3b1f8e314eb57a8ab4d`
+    - `d46fd33413ce97505474864381faff2f38265f66bf82b2e493c062f3dcbe4acf`
   - `nop` (`expected_reward: 0`): **`1 / 1` matched (`passed: true`)**
-    - `072783a5bb39031c3218484a6e85e7525d3701411bc1a99c657774e0950e3855`
+    - `53b2bf30d3da30ff6a271ac8877b49b58d45db1ab8f14852df0b30f3f70cc8f4`
 - **All 4 summary artifacts verified & uploaded:** `static-clean1.json`, `static-clean2.json`, `execute-summary.json`, `validation-manifest.json`
 - **Node.js 20 deprecation warnings:** `0`
 - **Setup / infrastructure failures:** `0`
 
-## Verified Task File Digests (SHA-256 at `d750223`)
+## Verified Task File Digests (SHA-256 at `1569d42`)
 
 | File | SHA-256 |
 |---|---|
-| `tasks/maintenance-decisions/bounded-pump-inspection/tests/verify.py` | `a88ccb5e138ed7107141bd15d08bb0babc9a1f23225b1ed3a2792099d5dc813b` |
+| `tasks/maintenance-decisions/bounded-pump-inspection/tests/verify.py` | `ca62f513bc60f921a2008eaac96214f20d200edf2f1d7fe7bf04cd6105f5ddf0` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/solution/solve.py` | `5d2fcb385f6e0e8ce5e13b4c54a01cb689dd24cf71f85e090f20c1b5756c96a5` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/task.toml` | `81bec17f752228143406005a5419f5f08d00a3de99d1a5364b8b124056dfa4a9` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/environment/inspection.json` | `cdb51e5cfb618903695b4bc7fb1171ede1686e09ba873e375adbb624f88681cf` |
@@ -97,14 +107,15 @@
 ## Local Workstation Verification (Windows, Python `3.10.6`, `pytest 9.0.2`)
 
 - `python generation/generate.py --check`: **Passed** (`4` artifacts verified byte-for-byte).
-- `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest qa/ -v`: **`109 passed, 1 skipped` in `41.10s`** (`test_control_13_live_docker_agent_image_filesystem` skipped locally because Docker is absent on Windows; passed in CI run `51632455769`).
+- `python -O` check (`solve.py` → `verify.py` CLI): **`oracle reward: 1`** (verifies invariants enforced without `assert`).
+- `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest qa/ -v`: **`109 passed, 1 skipped` in `39.51s`** (`test_control_13_live_docker_agent_image_filesystem` skipped locally because Docker is absent on Windows; passed in CI run `51638682198`).
 
 ## Remaining Limitations & Pending Items
 
 | Item | Status | Reason / Next Step |
 |---|---|---|
 | Maintainer `proposal-approved` label on `#857` | **Pending** | Post Section 1 scope-approval draft on `#857` and wait for maintainer approval before opening a validation-request PR. |
-| Hosted validation-request PR on `ibm-foundation/AssetOpsBench` | **Not opened yet** | Requires `proposal-approved` on `#857` and maintainer `scenario-validation-approved` label event pointing at `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1`. |
+| Hosted validation-request PR on `ibm-foundation/AssetOpsBench` | **Not opened yet** | Requires `proposal-approved` on `#857` and maintainer `scenario-validation-approved` label event pointing at `1569d422f375d1e313db3abc2ec461474b193de1`. |
 | Frontier-model trials (`Terminus-2` / `Stirrup`) | **Model trials not run** | Requires authorized API keys, harness configuration, and budget. Recommended metrics: Task Success Rate, Unsafe Closure Rate, Unauthorized Recovery Rate, Unnecessary Escalation Rate, and Evidence Accuracy. |
 | Live `pull_request` CI smoke run | **Optional P2** | All runs so far were triggered by `push` to `main`; the `if: github.event_name != 'pull_request'` branch can be exercised on a test PR branch anytime. |
 | Upstream Harbor `Task.checksum` deprecation note | **Informational** | `AssetOpsBench` `validate.py` (`0b73f2ec`) emits a non-fatal `DeprecationWarning` from `harbor==0.25.0`; upstream validator owns that transition. |

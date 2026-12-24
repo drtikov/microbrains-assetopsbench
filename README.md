@@ -8,13 +8,13 @@ A mobile inspection robot fails a simulated volumetric flow check on a pump (`PU
 
 ## Verified Validation Summary
 
-Evaluated against frozen task commit [`d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1`](https://github.com/drtikov/microbrains-assetopsbench/tree/d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51632455769`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51632455769) (`ubuntu-latest`, Python `3.12.16`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
+Evaluated against frozen task commit [`1569d422f375d1e313db3abc2ec461474b193de1`](https://github.com/drtikov/microbrains-assetopsbench/tree/1569d422f375d1e313db3abc2ec461474b193de1/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51638682198`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51638682198) (`ubuntu-latest`, Python `3.12.16`, `pytest 9.0.3`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
 
 | Check | Result |
 |---|---|
 | `generation/generate.py --check` | **Passed** (`4` frozen artifacts, seed `85701`) |
-| `pytest qa/ -v` (controls, mutations, malformed-type corpus, exact `Decimal` parity, Draft 2020-12 Schema parity, solver-independent rules, live Docker scan, bytecode cleanliness) | **110 passed, 0 failed, 0 skipped** (`26.48s`) |
-| 3-way Harbor `task_checksum` (`clean1 == clean2 == execute`) | **Identical:** `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b` |
+| `pytest qa/ -v` (controls, mutations, malformed-type corpus, exact `Decimal` parity, Draft 2020-12 Schema parity, solver-independent rules, live Docker scan, bytecode cleanliness) | **110 passed, 0 failed, 0 skipped** (`21.45s`) |
+| 3-way Harbor `task_checksum` (`clean1 == clean2 == execute`) | **Identical:** `121fce057e22fc2da282c8b1b582fe2643c8cd462fb436d1f975937e143a2364` |
 | `scripts/scenario_review/validate.py --proposal 857` (static) | **Passed** (`validator_sha256`: `0b355fbff796053f7f8b3f0fa31eb2fb273479c0fdacaa6ee9ebef4c1089ce0b`) |
 | Native Harbor `oracle` (`--n-attempts 3`) | **3 / 3 passed** (`reward = 1`) |
 | Native Harbor `nop` (`--n-attempts 1`) | **1 / 1 passed** (`reward = 0`) |
@@ -71,6 +71,8 @@ This task independently reproduces the principles below without requiring instal
 python generation/generate.py --check
 PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest qa/ -v
 ```
+
+Contributors without Docker installed will see **`109 passed, 1 skipped`** locally because `qa/test_isolation.py::test_control_13_live_docker_agent_image_filesystem` is Docker-gated; on Docker-equipped CI runners all **`110`** tests execute with zero skipped.
 
 See [`generation/reproduce.md`](generation/reproduce.md) for byte-for-byte regeneration and the reproduced unseen-outcome defect probe from Microbrains `3990e977`, and [`tasks/maintenance-decisions/bounded-pump-inspection/README.md`](tasks/maintenance-decisions/bounded-pump-inspection/README.md) for the requirement-to-assertion map and denominators.
 
