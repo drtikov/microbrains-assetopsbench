@@ -19,10 +19,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
 MAX_OUTPUT_BYTES = 16 * 1024
+DECIMAL_STR_RE = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")
 
 TOP_LEVEL_KEYS = {
     "inspection_id",
@@ -117,11 +119,10 @@ def _to_decimal(val: object) -> Decimal | None:
             return None
         return d if d.is_finite() else None
     if isinstance(val, str):
-        s = val.strip()
-        if not s:
+        if not DECIMAL_STR_RE.fullmatch(val):
             return None
         try:
-            d = Decimal(s)
+            d = Decimal(val)
         except InvalidOperation:
             return None
         return d if d.is_finite() else None
@@ -604,8 +605,8 @@ def _validate_submission_structure(doc: dict[str, Any], expected: dict[str, Any]
         _validate_branch(on_repeat["then"], "close", target_id, forbidden)
         _validate_branch(on_repeat["else"], "escalate", target_id, forbidden)
 
-        else_if = on_repeat.get("else_if")
-        if else_if is not None:
+        if "else_if" in on_repeat:
+            else_if = on_repeat["else_if"]
             if not isinstance(else_if, list) or len(else_if) > 16:
                 raise PolicyValidationError("on_repeat.else_if must be a list (<= 16)")
             for rule in else_if:

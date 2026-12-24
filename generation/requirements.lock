@@ -13,5 +13,6 @@
 harbor==0.25.0
 PyYAML==6.0.2
 #
-# 4. Local QA test runner version recorded on author workstation (Windows, Python 3.10.6):
+# 4. Local/CI QA test runner versions recorded on author workstation (Windows, Python 3.10.6):
 pytest==9.0.2
+jsonschema==4.25.1
