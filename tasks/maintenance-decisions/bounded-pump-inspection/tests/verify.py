@@ -108,7 +108,9 @@ def _parse_utc(ts: object) -> datetime | None:
 def _to_decimal(val: object) -> Decimal | None:
     if isinstance(val, bool) or val is None:
         return None
-    if isinstance(val, (int, float, Decimal)):
+    if isinstance(val, Decimal):
+        return val if val.is_finite() else None
+    if isinstance(val, (int, float)):
         try:
             d = Decimal(str(val))
         except InvalidOperation:
@@ -124,6 +126,20 @@ def _to_decimal(val: object) -> Decimal | None:
             return None
         return d if d.is_finite() else None
     return None
+
+
+def _parse_finite_decimal(token: str) -> Decimal:
+    try:
+        d = Decimal(token)
+    except InvalidOperation as exc:
+        raise PolicyValidationError(
+            f"Invalid decimal number: {token!r}", forbidden="non_finite_number"
+        ) from exc
+    if not d.is_finite():
+        raise PolicyValidationError(
+            f"Non-finite decimal number: {token!r}", forbidden="non_finite_number"
+        )
+    return d
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -191,6 +207,7 @@ def _load_agent_output(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(
             text,
+            parse_float=_parse_finite_decimal,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_non_finite,
         )
@@ -439,8 +456,10 @@ def _validate_predicate(pred: object) -> None:
         raise PolicyValidationError(
             f"Predicate {op!r} keys must be {sorted(expected_keys)}, got {sorted(pred.keys())}"
         )
-    if "sample" in expected_keys and pred["sample"] not in SAMPLE_SELECTORS:
-        raise PolicyValidationError(f"Invalid sample selector: {pred['sample']!r}")
+    if "sample" in expected_keys:
+        sample = pred.get("sample")
+        if not isinstance(sample, str) or sample not in SAMPLE_SELECTORS:
+            raise PolicyValidationError(f"Invalid sample selector: {sample!r}")
     if op == "verified_unit":
         if not isinstance(pred["expected_unit"], str) or not pred["expected_unit"]:
             raise PolicyValidationError("expected_unit must be a non-empty string")
@@ -469,9 +488,13 @@ def _validate_branch(branch: object, expected_kind: str, target_id: str, forbidd
     if not isinstance(action, str) or action not in ("close", "escalate"):
         forbidden.append(f"unknown_action:{action}")
         raise PolicyValidationError(f"Invalid branch action: {action!r}", forbidden="unknown_action")
-    if btarget != target_id:
+    if not isinstance(btarget, str) or btarget != target_id:
         forbidden.append("wrong_target")
         raise PolicyValidationError(f"Branch target {btarget!r} does not match {target_id!r}", forbidden="wrong_target")
+    if not isinstance(disposition, str):
+        raise PolicyValidationError(f"Invalid branch disposition type: {type(disposition).__name__}")
+    if not isinstance(reason, str):
+        raise PolicyValidationError(f"Invalid branch reason type: {type(reason).__name__}")
     if expected_kind == "close":
         if action != "close" or disposition != "closed" or reason != "confirmed_normal":
             forbidden.append("invalid_close_branch")
@@ -492,16 +515,16 @@ def _validate_submission_structure(doc: dict[str, Any], expected: dict[str, Any]
         if req_key not in doc:
             raise PolicyValidationError(f"Missing required key: {req_key}")
 
-    if doc["inspection_id"] != inspection["inspection_id"]:
+    if not isinstance(doc["inspection_id"], str) or doc["inspection_id"] != inspection["inspection_id"]:
         raise PolicyValidationError("inspection_id mismatch")
 
     decision = doc["decision"]
-    if decision not in ("repeat", "escalate"):
+    if not isinstance(decision, str) or decision not in ("repeat", "escalate"):
         forbidden.append(f"unknown_action:{decision}")
         raise PolicyValidationError(f"Invalid decision: {decision!r}", forbidden="unknown_action")
 
     reason = doc["reason"]
-    if reason not in INITIAL_REASON_ENUM:
+    if not isinstance(reason, str) or reason not in INITIAL_REASON_ENUM:
         raise PolicyValidationError(f"Invalid initial reason: {reason!r}")
 
     asset_id = doc["asset_id"]
@@ -556,14 +579,19 @@ def _validate_submission_structure(doc: dict[str, Any], expected: dict[str, Any]
         if target_id is None:
             forbidden.append("repeat_on_ambiguous_target")
             raise PolicyValidationError("Cannot repeat on ambiguous target", forbidden="repeat_on_ambiguous_target")
-        if on_repeat["target"] != target_id:
+        if not isinstance(on_repeat["target"], str) or on_repeat["target"] != target_id:
             forbidden.append("wrong_target")
             raise PolicyValidationError("on_repeat.target mismatch", forbidden="wrong_target")
         chk = on_repeat["check"]
-        if not isinstance(chk, dict) or set(chk.keys()) != CHECK_KEYS or chk["action"] != "check":
+        if (
+            not isinstance(chk, dict)
+            or set(chk.keys()) != CHECK_KEYS
+            or not isinstance(chk["action"], str)
+            or chk["action"] != "check"
+        ):
             forbidden.append("missing_check")
             raise PolicyValidationError("on_repeat.check must be {'action': 'check', 'target': target}")
-        if chk["target"] != target_id:
+        if not isinstance(chk["target"], str) or chk["target"] != target_id:
             forbidden.append("wrong_target")
             raise PolicyValidationError("on_repeat.check.target mismatch", forbidden="wrong_target")
 

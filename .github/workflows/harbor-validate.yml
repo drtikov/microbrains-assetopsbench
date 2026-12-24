@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify deterministic generation, QA controls, mutation tests, and live Docker scan
+      - name: Verify deterministic generation, QA controls, mutation/hardening tests, and live Docker scan
         run: |
           set -euo pipefail
           python3.12 generation/generate.py --check
@@ -89,7 +89,6 @@ jobs:
           echo "Evaluating pristine task SHA: $TASK_SHA"
 
           WORK="$(mktemp -d)"
-          # Two independent pristine checkouts of the exact commit.
           git clone --no-hardlinks "$TASK_REPO" "$WORK/clean1"
           git -C "$WORK/clean1" checkout --detach "$TASK_SHA"
           git clone --no-hardlinks "$TASK_REPO" "$WORK/clean2"
@@ -134,7 +133,7 @@ jobs:
               raise SystemExit(
                   f"Checksum drift between clean checkouts: {s1['task_checksum']} != {s2['task_checksum']}"
               )
-          print(f"Verified deterministic task_checksum: {s1['task_checksum']}")
+          print(f"Verified clean1 == clean2 task_checksum: {s1['task_checksum']}")
           PY
 
           "$WORK/venv/bin/python" "$WORK/aob/scripts/scenario_review/validate.py" \
@@ -143,14 +142,37 @@ jobs:
             --jobs-dir "$WORK/jobs" \
             --summary "$TASK_REPO/ci-summary/execute-summary.json"
 
-          TASK_SHA="$TASK_SHA" AOB_SHA="$AOB_SHA" RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+          TASK_DIR="$WORK/clean1/$TASK_PATH" \
+          TASK_SHA="$TASK_SHA" \
+          AOB_SHA="$AOB_SHA" \
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
           python3.12 - "$TASK_REPO/ci-summary" <<'PY'
-          import json, os, platform, sys
+          import json, os, platform, re, sys
           from pathlib import Path
+
           out_dir = Path(sys.argv[1])
+          task_dir = Path(os.environ["TASK_DIR"])
+
+          def extract_pinned_from(dockerfile: Path) -> str:
+              for line in dockerfile.read_text(encoding="utf-8").splitlines():
+                  stripped = line.strip()
+                  if stripped.upper().startswith("FROM "):
+                      image = stripped.split()[1]
+                      if not re.search(r"@sha256:[0-9a-f]{64}$", image):
+                          raise SystemExit(f"Unpinned base image in {dockerfile}: {image}")
+                      return image
+              raise SystemExit(f"No FROM instruction found in {dockerfile}")
+
+          env_digest = extract_pinned_from(task_dir / "environment/Dockerfile")
+          ver_digest = extract_pinned_from(task_dir / "tests/Dockerfile")
+
           s1 = json.loads((out_dir / "static-clean1.json").read_text())
           s2 = json.loads((out_dir / "static-clean2.json").read_text())
           ex = json.loads((out_dir / "execute-summary.json").read_text())
+
+          if not (s1["task_checksum"] == s2["task_checksum"] == ex["task_checksum"]):
+              raise SystemExit("Task checksum mismatch across validation stages")
+
           manifest = {
               "schema": "microbrains-assetopsbench.validation-manifest.v1",
               "proposal_issue": 857,
@@ -159,12 +181,13 @@ jobs:
               "task_checksum": ex["task_checksum"],
               "clean1_checksum": s1["task_checksum"],
               "clean2_checksum": s2["task_checksum"],
-              "clean_checkout_checksums_equal": s1["task_checksum"] == s2["task_checksum"] == ex["task_checksum"],
+              "clean_checkout_checksums_equal": True,
               "assetopsbench_commit": os.environ["AOB_SHA"],
               "validator_sha256": ex["validator_sha256"],
               "harbor_version": ex["harbor_version"],
               "python_version": platform.python_version(),
-              "container_base_digest": "python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+              "environment_base_digest": env_digest,
+              "verifier_base_digest": ver_digest,
               "static": ex["static"],
               "execution": ex["execution"],
               "oracle": ex["oracle"],
@@ -173,6 +196,42 @@ jobs:
               "workflow_run_url": os.environ["RUN_URL"],
           }
           (out_dir / "validation-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+          # Require all 4 expected summary artifacts to exist and contain valid JSON objects.
+          required_files = [
+              "static-clean1.json",
+              "static-clean2.json",
+              "execute-summary.json",
+              "validation-manifest.json",
+          ]
+          for name in required_files:
+              p = out_dir / name
+              if not p.is_file() or p.stat().st_size == 0:
+                  raise SystemExit(f"Missing or empty summary artifact: {p}")
+              obj = json.loads(p.read_text(encoding="utf-8"))
+              if not isinstance(obj, dict):
+                  raise SystemExit(f"Summary artifact is not a JSON object: {p}")
+
+          # Write concise Markdown Job Summary.
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              lines = [
+                  "## Harbor Scenario Validation Summary (`bounded-pump-inspection`)",
+                  "",
+                  f"- **Task commit SHA:** `{manifest['task_commit_sha']}`",
+                  f"- **Task checksum (`clean1 == clean2 == execute`):** `{manifest['task_checksum']}`",
+                  f"- **AssetOpsBench / Harbor:** `{manifest['assetopsbench_commit']}` / `harbor=={manifest['harbor_version']}`",
+                  f"- **Validator SHA-256:** `{manifest['validator_sha256']}`",
+                  f"- **Environment base image:** `{env_digest}`",
+                  f"- **Verifier base image:** `{ver_digest}`",
+                  f"- **Oracle:** `{manifest['oracle']['matched']}/{manifest['oracle']['trials']}` (`expected_reward=1`, `passed={manifest['oracle']['passed']}`)",
+                  f"- **No-op:** `{manifest['nop']['matched']}/{manifest['nop']['trials']}` (`expected_reward=0`, `passed={manifest['nop']['passed']}`)",
+                  "- **Model trials:** `not_run`",
+                  "",
+              ]
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines))
+
           print(json.dumps(manifest, indent=2))
           PY
 
@@ -182,4 +241,4 @@ jobs:
         with:
           name: harbor-validation-summaries
           path: ci-summary/*.json
-          if-no-files-found: warn
+          if-no-files-found: error
