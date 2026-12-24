@@ -4,24 +4,24 @@
 
 Standalone Harbor `1.4` task package prepared for [IBM AssetOpsBench #857](https://github.com/ibm-foundation/AssetOpsBench/issues/857) (*One simulated pump inspection with bounded recovery*).
 
-A mobile inspection robot fails a simulated volumetric flow check on a pump (`PUMP-MP-101`). The agent must inspect the public evidence, decide whether **one** repeat measurement is authorized or immediate escalation is required, and—when repeating—submit a declarative conditional policy (`on_repeat`) evaluated by an isolated, offline `Decimal` verifier for **both** exact semantic constraint equivalence and behavioral replay across 14 private post-repeat outcomes.
+A mobile inspection robot fails a simulated volumetric flow check on a pump (`PUMP-MP-101`). The agent must inspect the public evidence, decide whether **one** repeat measurement is authorized or immediate escalation is required, and—when repeating—submit a declarative conditional policy (`on_repeat`) evaluated by an isolated, offline `Decimal` verifier for **both** exact semantic constraint equivalence (parsing JSON floats directly as `Decimal` and validating types before every enum/set check) and behavioral replay across 14 private post-repeat outcomes.
 
 ## Verified Validation Summary
 
-Evaluated against frozen task commit [`00d016ccbf0bc9f473e9ac49add43536a682d106`](https://github.com/drtikov/microbrains-assetopsbench/tree/00d016ccbf0bc9f473e9ac49add43536a682d106/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51623995653`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51623995653) (`ubuntu-latest`, Python `3.12.16`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
+Evaluated against frozen task commit [`3a496566e2a7fd9a38e61f22a57337fdc8012d54`](https://github.com/drtikov/microbrains-assetopsbench/tree/3a496566e2a7fd9a38e61f22a57337fdc8012d54/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51627019957`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51627019957) (`ubuntu-latest`, Python `3.12.16`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
 
 | Check | Result |
 |---|---|
 | `generation/generate.py --check` | **Passed** (`4` frozen artifacts, seed `85701`) |
-| `pytest qa/ -v` (controls, mutation corpus, live Docker scan, bytecode cleanliness) | **87 passed, 0 failed, 0 skipped** (`8.44s`) |
-| Dual clean-checkout Harbor `task_checksum` | **Identical:** `83a7a80f070be2cee6d32807d2130c294edd43f2e6d56917ec2e66e37fc461d3` |
+| `pytest qa/ -v` (controls, mutations, malformed-type corpus, exact `Decimal` parity, live Docker scan, bytecode cleanliness) | **92 passed, 0 failed, 0 skipped** (`24.75s`) |
+| 3-way Harbor `task_checksum` (`clean1 == clean2 == execute`) | **Identical:** `27aff6165444c741992a1c9aba9798f770dbf9ac3c61decb4db64fdf827bbd0e` |
 | `scripts/scenario_review/validate.py --proposal 857` (static) | **Passed** (`validator_sha256`: `0b355fbff796053f7f8b3f0fa31eb2fb273479c0fdacaa6ee9ebef4c1089ce0b`) |
 | Native Harbor `oracle` (`--n-attempts 3`) | **3 / 3 passed** (`reward = 1`) |
 | Native Harbor `nop` (`--n-attempts 1`) | **1 / 1 passed** (`reward = 0`) |
 | Node.js 20 deprecation warnings | **0** (all Actions pinned to `node24` full commit SHAs) |
 | Frontier-model trials (`Terminus-2` / `Stirrup`) | **Model trials not run** (no authorized keys/budget configured) |
 
-Full hashes, semantic-equivalence audit, mutation corpus coverage, and machine-readable validation manifest fields are recorded in [`reports/validation-summary.md`](reports/validation-summary.md).
+Full hashes, hardening audit notes, derived Dockerfile digests, and validation manifest fields are recorded in [`reports/validation-summary.md`](reports/validation-summary.md).
 
 ## Scope
 
@@ -29,7 +29,7 @@ Full hashes, semantic-equivalence audit, mutation corpus coverage, and machine-r
 - **Primary task family:** `Maintenance decisions/actions`
 - **Asset class:** `industrial pump`
 - **Harbor schema:** `1.4` (`environment_mode = "separate"`, verifier `network_mode = "no-network"`)
-- **Pinned container digest:** `python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2`
+- **Pinned container digest:** `python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2` (derived and verified from both Dockerfiles in CI)
 - **Runtime dependency:** None. File-based simulated inspection policy task with no MCP server, no CouchDB, no `#796` dependency, and no changes to `ibm-foundation/AssetOpsBench` runtime or `drtikov/microbrainsforagents`.
 - **Source revisions reviewed:**
   - `drtikov/microbrainsforagents`: `3990e977ef042f69096ef41648f4b9097b7282f0` (preserved untouched)
@@ -41,9 +41,9 @@ Full hashes, semantic-equivalence audit, mutation corpus coverage, and machine-r
 |---|---|
 | `generation/` | Deterministic stdlib generator, pinned seeds, lock notes, SHA-256 manifest, and reproduction notes (kept strictly outside `tasks/`). |
 | `tasks/maintenance-decisions/bounded-pump-inspection/` | Self-contained Harbor 1.4 task package (`environment/`, `solution/`, `tests/`, `task.toml`, `instruction.md`, `README.md`). |
-| `qa/` | Control suite, systematic mutation/boundary tests (`test_mutations.py`), reproducibility/bytecode tests, anti-shortcut baseline, and isolation checks. |
+| `qa/` | Control suite, systematic mutation/boundary tests (`test_mutations.py`), malformed-type & exact `Decimal` parity tests (`test_hardening.py`), reproducibility/bytecode tests, anti-shortcut baseline, and isolation checks. |
 | `reports/` | Validation summary, header-only trial CSV, and draft `#857` submission package. |
-| `.github/workflows/harbor-validate.yml` | Two-stage CI: lightweight `qa-and-static` on PRs/pushes + trusted `harbor-trusted-execute` with dual clean-checkout checksum comparison and `validation-manifest.json` upload (Actions pinned to `node24` commit SHAs). |
+| `.github/workflows/harbor-validate.yml` | Two-stage CI: lightweight `qa-and-static` on PRs/pushes + trusted `harbor-trusted-execute` enforcing 3-way checksum equality, Dockerfile digest extraction, 4-artifact validation, and Markdown Job Summary (Actions pinned to `node24` commit SHAs). |
 
 ## Important Non-Claims & Approval Status
 
