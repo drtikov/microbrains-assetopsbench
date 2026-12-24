@@ -3,65 +3,182 @@ name: Harbor Scenario Validation
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+
 jobs:
-  qa-and-harbor-validate:
+  qa-and-static:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
-      - name: Check out task repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Verify deterministic generation and local QA suite (with live Docker image scan)
-        env:
-          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      - name: Verify deterministic generation, QA controls, mutation tests, and live Docker scan
         run: |
           set -euo pipefail
           python3.12 generation/generate.py --check
           python3.12 -m pip install pytest==9.0.2
           python3.12 -m pytest qa/ -v
 
-      - name: Run official AssetOpsBench Section 9 Harbor validation
+      - name: Verify clean tasks directory (no bytecode or cache artifacts)
+        run: |
+          set -euo pipefail
+          python3.12 - <<'PY'
+          from pathlib import Path
+          root = Path("tasks")
+          unwanted = [
+              p for p in root.rglob("*")
+              if p.name in {"__pycache__", ".pytest_cache"} or p.suffix in {".pyc", ".pyo"}
+          ]
+          if unwanted:
+              raise SystemExit(f"Unexpected task files: {unwanted}")
+          print("Task directory is clean")
+          PY
+
+      - name: Run official AssetOpsBench static validation on a pristine checkout
         run: |
           set -eu
           TASK_REPO="$(git rev-parse --show-toplevel)"
           TASK_PATH=tasks/maintenance-decisions/bounded-pump-inspection
-          TASK="$TASK_REPO/$TASK_PATH"
-          test -f "$TASK/task.toml"
-          test -z "$(git -C "$TASK_REPO" status --porcelain)"
           TASK_SHA="$(git -C "$TASK_REPO" rev-parse HEAD)"
-          echo "Evaluating task SHA: $TASK_SHA"
+          WORK="$(mktemp -d)"
+          git clone --no-hardlinks "$TASK_REPO" "$WORK/clean"
+          git -C "$WORK/clean" checkout --detach "$TASK_SHA"
+          git clone https://github.com/ibm-foundation/AssetOpsBench.git "$WORK/aob"
+          git -C "$WORK/aob" checkout --detach 0b73f2ec39731d33e78cf61139af5dc46b5afc85
+          python3.12 -m venv "$WORK/venv"
+          "$WORK/venv/bin/pip" install -r "$WORK/aob/runtime/requirements-host.txt" PyYAML==6.0.2
+          "$WORK/venv/bin/python" "$WORK/aob/scripts/scenario_review/validate.py" \
+            "$WORK/clean/$TASK_PATH" --proposal 857
+
+  harbor-trusted-execute:
+    needs: qa-and-static
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Run dual clean-checkout checksum comparison and native Harbor execution
+        run: |
+          set -eu
+          TASK_REPO="$(git rev-parse --show-toplevel)"
+          TASK_PATH=tasks/maintenance-decisions/bounded-pump-inspection
+          TASK_SHA="$(git -C "$TASK_REPO" rev-parse HEAD)"
+          AOB_SHA=0b73f2ec39731d33e78cf61139af5dc46b5afc85
+          echo "Evaluating pristine task SHA: $TASK_SHA"
 
           WORK="$(mktemp -d)"
+          # Two independent pristine checkouts of the exact commit.
+          git clone --no-hardlinks "$TASK_REPO" "$WORK/clean1"
+          git -C "$WORK/clean1" checkout --detach "$TASK_SHA"
+          git clone --no-hardlinks "$TASK_REPO" "$WORK/clean2"
+          git -C "$WORK/clean2" checkout --detach "$TASK_SHA"
+
+          for d in "$WORK/clean1/$TASK_PATH" "$WORK/clean2/$TASK_PATH"; do
+            python3.12 - "$d" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          unwanted = [
+              p for p in root.rglob("*")
+              if p.name in {"__pycache__", ".pytest_cache"} or p.suffix in {".pyc", ".pyo"}
+          ]
+          if unwanted:
+              raise SystemExit(f"Unexpected task files in {root}: {unwanted}")
+          print(f"Pristine task dir verified clean: {root}")
+          PY
+          done
+
           git clone https://github.com/ibm-foundation/AssetOpsBench.git "$WORK/aob"
-          cd "$WORK/aob"
-          git checkout --detach 0b73f2ec39731d33e78cf61139af5dc46b5afc85
+          git -C "$WORK/aob" checkout --detach "$AOB_SHA"
           python3.12 -m venv "$WORK/venv"
-          "$WORK/venv/bin/pip" install -r runtime/requirements-host.txt PyYAML==6.0.2
+          "$WORK/venv/bin/pip" install -r "$WORK/aob/runtime/requirements-host.txt" PyYAML==6.0.2
           docker info >/dev/null
 
           mkdir -p "$TASK_REPO/ci-summary"
-          "$WORK/venv/bin/python" scripts/scenario_review/validate.py "$TASK" \
-            --proposal 857 \
-            --summary "$TASK_REPO/ci-summary/static-summary.json"
-          "$WORK/venv/bin/python" scripts/scenario_review/validate.py "$TASK" \
-            --proposal 857 \
+          "$WORK/venv/bin/python" "$WORK/aob/scripts/scenario_review/validate.py" \
+            "$WORK/clean1/$TASK_PATH" --proposal 857 \
+            --summary "$TASK_REPO/ci-summary/static-clean1.json"
+          "$WORK/venv/bin/python" "$WORK/aob/scripts/scenario_review/validate.py" \
+            "$WORK/clean2/$TASK_PATH" --proposal 857 \
+            --summary "$TASK_REPO/ci-summary/static-clean2.json"
+
+          python3.12 - "$TASK_REPO/ci-summary/static-clean1.json" "$TASK_REPO/ci-summary/static-clean2.json" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          s1 = json.loads(Path(sys.argv[1]).read_text())
+          s2 = json.loads(Path(sys.argv[2]).read_text())
+          if s1["task_checksum"] != s2["task_checksum"]:
+              raise SystemExit(
+                  f"Checksum drift between clean checkouts: {s1['task_checksum']} != {s2['task_checksum']}"
+              )
+          print(f"Verified deterministic task_checksum: {s1['task_checksum']}")
+          PY
+
+          "$WORK/venv/bin/python" "$WORK/aob/scripts/scenario_review/validate.py" \
+            "$WORK/clean1/$TASK_PATH" --proposal 857 \
             --execute \
             --jobs-dir "$WORK/jobs" \
             --summary "$TASK_REPO/ci-summary/execute-summary.json"
 
+          TASK_SHA="$TASK_SHA" AOB_SHA="$AOB_SHA" RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+          python3.12 - "$TASK_REPO/ci-summary" <<'PY'
+          import json, os, platform, sys
+          from pathlib import Path
+          out_dir = Path(sys.argv[1])
+          s1 = json.loads((out_dir / "static-clean1.json").read_text())
+          s2 = json.loads((out_dir / "static-clean2.json").read_text())
+          ex = json.loads((out_dir / "execute-summary.json").read_text())
+          manifest = {
+              "schema": "microbrains-assetopsbench.validation-manifest.v1",
+              "proposal_issue": 857,
+              "task_commit_sha": os.environ["TASK_SHA"],
+              "task_path": "tasks/maintenance-decisions/bounded-pump-inspection",
+              "task_checksum": ex["task_checksum"],
+              "clean1_checksum": s1["task_checksum"],
+              "clean2_checksum": s2["task_checksum"],
+              "clean_checkout_checksums_equal": s1["task_checksum"] == s2["task_checksum"] == ex["task_checksum"],
+              "assetopsbench_commit": os.environ["AOB_SHA"],
+              "validator_sha256": ex["validator_sha256"],
+              "harbor_version": ex["harbor_version"],
+              "python_version": platform.python_version(),
+              "container_base_digest": "python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+              "static": ex["static"],
+              "execution": ex["execution"],
+              "oracle": ex["oracle"],
+              "nop": ex["nop"],
+              "model_trials": "not_run",
+              "workflow_run_url": os.environ["RUN_URL"],
+          }
+          (out_dir / "validation-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+
       - name: Upload sanitized validation summaries
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: harbor-validation-summaries
           path: ci-summary/*.json

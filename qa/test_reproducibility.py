@@ -12,6 +12,8 @@ import subprocess
 import sys
 from typing import Any
 
+sys.dont_write_bytecode = True
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASK_ROOT = REPO_ROOT / "tasks/maintenance-decisions/bounded-pump-inspection"
 MANIFEST_PATH = REPO_ROOT / "generation/manifest.json"
@@ -140,6 +142,16 @@ def test_no_symlinks_and_lf_line_endings_and_required_files() -> None:
     for p in (REPO_ROOT / "generation").rglob("*"):
         if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
             assert b"\r\n" not in p.read_bytes(), f"CRLF detected in {p}"
+
+
+def test_task_directory_has_no_bytecode_or_cache_artifacts() -> None:
+    tasks_root = REPO_ROOT / "tasks"
+    unwanted = [
+        p
+        for p in tasks_root.rglob("*")
+        if p.name in {"__pycache__", ".pytest_cache"} or p.suffix in {".pyc", ".pyo"}
+    ]
+    assert not unwanted, f"Unexpected bytecode/cache artifacts under tasks/: {unwanted}"
 
 
 def test_task_toml_matches_assetopsbench_validate_py_static_rules() -> None:

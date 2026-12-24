@@ -17,6 +17,8 @@ import subprocess
 import sys
 from typing import Any
 
+sys.dont_write_bytecode = True
+
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

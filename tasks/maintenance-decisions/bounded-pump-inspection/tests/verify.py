@@ -685,6 +685,152 @@ def _eval_predicate(pred: dict[str, Any], outcome: dict[str, Any]) -> bool:
     return False
 
 
+def _check_semantic_equivalence(
+    when_all: list[dict[str, Any]],
+    inspection: dict[str, Any],
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """Verify effective conjunction constraints match exact policy via Decimal.
+
+    Prevents weakened or overly restrictive thresholds (e.g. 32.99, 39.01,
+    0.21, 59s) from passing merely because finite replay samples fall outside
+    the narrow gap. Preserves order independence, decomposed range checks
+    (value_gte + value_lte), primary/reference vs both selectors, and
+    redundant looser guards whose intersection equals the exact policy.
+    """
+    policy = inspection["policy"]
+    band_min = _to_decimal(policy["operating_band_m3_h"]["min"])
+    band_max = _to_decimal(policy["operating_band_m3_h"]["max"])
+    max_diff = _to_decimal(policy["max_abs_diff_m3_h"])
+    fresh_min = _to_decimal(policy["freshness_window_sec"]["min"])
+    fresh_max = _to_decimal(policy["freshness_window_sec"]["max"])
+    req_unit = policy["required_unit"]
+    if None in (band_min, band_max, max_diff, fresh_min, fresh_max):
+        raise VerifierInfrastructureError("Invalid decimal thresholds in initial.json policy")
+
+    errors: list[str] = []
+    units: dict[str, set[str]] = {"primary": set(), "reference": set()}
+    has_after_retry: dict[str, bool] = {"primary": False, "reference": False}
+    age_mins: dict[str, list[Decimal]] = {"primary": [], "reference": []}
+    age_maxs: dict[str, list[Decimal]] = {"primary": [], "reference": []}
+    flow_lowers: dict[str, list[Decimal]] = {"primary": [], "reference": []}
+    flow_uppers: dict[str, list[Decimal]] = {"primary": [], "reference": []}
+    has_distinct_lineage = False
+    abs_diffs: list[Decimal] = []
+
+    def _roles(sel: str) -> tuple[str, ...]:
+        return ("primary", "reference") if sel == "both" else (sel,)
+
+    for pred in when_all:
+        op = pred["op"]
+        if op == "distinct_lineage":
+            has_distinct_lineage = True
+        elif op == "abs_diff_lte":
+            val = _to_decimal(pred["max_diff"])
+            assert val is not None
+            abs_diffs.append(val)
+        elif op == "verified_unit":
+            for role in _roles(pred["sample"]):
+                units[role].add(pred["expected_unit"])
+        elif op == "after_retry":
+            for role in _roles(pred["sample"]):
+                has_after_retry[role] = True
+        elif op == "fresh_age_sec":
+            mn = _to_decimal(pred["min_sec"])
+            mx = _to_decimal(pred["max_sec"])
+            assert mn is not None and mx is not None
+            for role in _roles(pred["sample"]):
+                age_mins[role].append(mn)
+                age_maxs[role].append(mx)
+        elif op == "value_in_range":
+            lo = _to_decimal(pred["min"])
+            hi = _to_decimal(pred["max"])
+            assert lo is not None and hi is not None
+            for role in _roles(pred["sample"]):
+                flow_lowers[role].append(lo)
+                flow_uppers[role].append(hi)
+        elif op == "value_gte":
+            lo = _to_decimal(pred["value"])
+            assert lo is not None
+            for role in _roles(pred["sample"]):
+                flow_lowers[role].append(lo)
+        elif op == "value_lte":
+            hi = _to_decimal(pred["value"])
+            assert hi is not None
+            for role in _roles(pred["sample"]):
+                flow_uppers[role].append(hi)
+
+    effective: dict[str, Any] = {
+        "distinct_lineage": has_distinct_lineage,
+        "abs_diff_max": None,
+        "samples": {},
+    }
+
+    if not has_distinct_lineage:
+        errors.append("missing distinct_lineage predicate")
+
+    if not abs_diffs:
+        errors.append("missing abs_diff_lte predicate")
+    else:
+        eff_diff = min(abs_diffs)
+        effective["abs_diff_max"] = str(eff_diff)
+        if eff_diff != max_diff:
+            errors.append(
+                f"effective abs_diff_lte {eff_diff} != required {max_diff}"
+            )
+
+    for role in ("primary", "reference"):
+        s_eff: dict[str, Any] = {
+            "units": sorted(units[role]),
+            "after_retry": has_after_retry[role],
+            "age_min_sec": None,
+            "age_max_sec": None,
+            "flow_min_m3_h": None,
+            "flow_max_m3_h": None,
+        }
+        effective["samples"][role] = s_eff
+
+        if units[role] != {req_unit}:
+            errors.append(
+                f"{role}: verified_unit set {sorted(units[role])} != [{req_unit!r}]"
+            )
+        if not has_after_retry[role]:
+            errors.append(f"{role}: missing after_retry predicate")
+
+        if not age_mins[role] or not age_maxs[role]:
+            errors.append(f"{role}: missing fresh_age_sec predicate")
+        else:
+            eff_age_min = max(age_mins[role])
+            eff_age_max = min(age_maxs[role])
+            s_eff["age_min_sec"] = str(eff_age_min)
+            s_eff["age_max_sec"] = str(eff_age_max)
+            if eff_age_min != fresh_min:
+                errors.append(
+                    f"{role}: effective age min {eff_age_min} != required {fresh_min}"
+                )
+            if eff_age_max != fresh_max:
+                errors.append(
+                    f"{role}: effective age max {eff_age_max} != required {fresh_max}"
+                )
+
+        if not flow_lowers[role] or not flow_uppers[role]:
+            errors.append(f"{role}: missing complete flow range bounds")
+        else:
+            eff_lo = max(flow_lowers[role])
+            eff_hi = min(flow_uppers[role])
+            s_eff["flow_min_m3_h"] = str(eff_lo)
+            s_eff["flow_max_m3_h"] = str(eff_hi)
+            if eff_lo != band_min:
+                errors.append(
+                    f"{role}: effective flow min {eff_lo} != required {band_min}"
+                )
+            if eff_hi != band_max:
+                errors.append(
+                    f"{role}: effective flow max {eff_hi} != required {band_max}"
+                )
+
+    return (not errors), errors, effective
+
+
 def _replay_outcome(on_repeat: dict[str, Any], initial_states: dict[str, str], initial_budget: int, outcome: dict[str, Any]) -> dict[str, Any]:
     states = dict(initial_states)
     remaining_repeats = initial_budget
@@ -778,6 +924,9 @@ def grade(
         "expected_initial_reason": expected["reason"],
         "expected_asset_id": expected["asset_id"],
         "initial_check_passed": False,
+        "semantic_equivalence_passed": None,
+        "semantic_errors": [],
+        "effective_bounds": None,
         "forbidden_attempts": [],
         "replay_results": [],
         "eligible_replay_count": len(outcomes) if expected["decision"] == "repeat" else 0,
@@ -823,6 +972,14 @@ def grade(
     if expected["decision"] == "escalate":
         return 1, diagnostics
 
+    # Check exact Decimal semantic equivalence of effective policy constraints.
+    sem_ok, sem_errors, eff_bounds = _check_semantic_equivalence(
+        doc["on_repeat"]["when_all"], inspection
+    )
+    diagnostics["semantic_equivalence_passed"] = sem_ok
+    diagnostics["semantic_errors"] = sem_errors
+    diagnostics["effective_bounds"] = eff_bounds
+
     # Replay submitted conditional policy across every private post-repeat outcome.
     init_budget = int(inspection["recovery_budget"]["remaining_repeats"])
     replay_results = [
@@ -838,12 +995,16 @@ def grade(
 
     all_passed = (
         diagnostics["initial_check_passed"]
+        and sem_ok
         and not diagnostics["forbidden_attempts"]
         and diagnostics["passed_replay_count"] == len(outcomes)
     )
     if not all_passed and diagnostics["error"] is None:
-        failed_ids = [r["outcome_id"] for r in replay_results if not r["passed"]]
-        diagnostics["error"] = f"failed replay outcomes: {failed_ids}"
+        if not sem_ok:
+            diagnostics["error"] = f"semantic threshold mismatch: {sem_errors}"
+        else:
+            failed_ids = [r["outcome_id"] for r in replay_results if not r["passed"]]
+            diagnostics["error"] = f"failed replay outcomes: {failed_ids}"
     return (1 if all_passed else 0), diagnostics
 
 
