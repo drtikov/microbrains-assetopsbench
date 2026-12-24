@@ -1,7 +1,7 @@
 # Validation Summary · `bounded-pump-inspection`
 
 - **Proposal issue:** `ibm-foundation/AssetOpsBench#857` (open; `proposal-approved` label not yet applied as of 24 December 2026)
-- **Final evaluated task commit SHA:** `8fe57c7c69e5317da0e9ae905b3d936aa98d6dd1` (subsequent README/report updates do not modify `tasks/`)
+- **Final evaluated task commit SHA:** `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1` (subsequent README/report updates do not modify `tasks/`)
 - **Task path:** `tasks/maintenance-decisions/bounded-pump-inspection`
 - **Source Microbrains revision (preserved untouched):** `3990e977ef042f69096ef41648f4b9097b7282f0`
 - **Reviewed AssetOpsBench revision:** `0b73f2ec39731d33e78cf61139af5dc46b5afc85` (`harbor==0.25.0`, `PyYAML==6.0.2`)
@@ -10,7 +10,19 @@
   - `tests/Dockerfile`: `python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2`
 - **Model trials:** **Model trials not run** (no authorized frontier-model credentials or budgets configured; `reports/trials.csv` contains header only).
 
-## Schema-vs-Verifier Parity Fix Included in `8fe57c7` (Over `ad8d258`)
+## Audit Fixes Included in `d750223` (Over `06a36a7`)
+
+1. **P1 — Removed artificial `"conflict"` fallback for fresh consistent initial pairs (`tests/verify.py`, `solution/solve.py`):**
+   - *Reproduced defect (`06a36a7`):* a fresh `35.8` primary reading paired with a fresh `35.9` independent reference (diff `0.1 <= 0.2`) returned `{"decision": "escalate", "reason": "conflict"}` in both `verify.py` and `solve.py`.
+   - *Fix:* `verify.py` now raises `VerifierInfrastructureError` (`exit 2`, no `reward.txt`) and `solve.py` raises `ValueError`, explicitly marking normal initial readings as out of scope rather than inventing a conflict.
+2. **P2 — Clarified initial vs post-repeat escalation reasons (`instruction.md`):**
+   - Added explicit guidance that initial decisions require the specific precedence reason, while post-repeat escalation accepts either the applicable specific reason or generic `repeat_verification_failed`.
+3. **15th private replay outcome (`generation/generate.py`, `tests/outcomes.json`):**
+   - Added `repeated_source_id_distinct_lineage` (`same source_id / different lineage_id`) alongside `repeated_sensor_lineage` (`different source_id / same lineage_id`), bringing total private replays to **15** (3 positive + 12 negative).
+4. **Solver-independent rule suite (`qa/test_independent_rules.py`):**
+   - Added 5 independent tests constructing expected policies directly from `instruction.md` without calling `solve.py` for expected outputs: `test_fresh_consistent_initial_pair`, `test_same_source_different_lineage`, `test_different_source_same_lineage`, `test_expired_permit_at_boundary`, and `test_generic_vs_specific_reason`.
+
+## Schema-vs-Verifier Parity Fix Retained from `8fe57c7` (Over `ad8d258`)
 
 1. **P1 — Rejected `on_repeat.else_if: null` (`tests/verify.py`):**
    - *Reproduced defect (`ad8d258`):* `on_repeat.get("else_if")` allowed `"else_if": null` with `reward=1` even though `environment/output.schema.json` rejected it.
@@ -43,17 +55,17 @@
 - Bytecode isolation (`PYTHONDONTWRITEBYTECODE=1`, `sys.dont_write_bytecode = True`, clean-directory CI gate).
 - Node.js 24-compatible Actions pinned by full commit SHA (`checkout@3d3c42e5…`, `setup-python@6d4fd22b…`, `upload-artifact@cf430e03…`) — **0 Node.js 20 deprecation warnings**.
 
-## Verified Official Harbor CI Run (`51630013472`)
+## Verified Official Harbor CI Run (`51632455769`)
 
-- **Workflow run:** [`51630013472`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51630013472) (`ubuntu-latest`, Python `3.12.16`, Docker)
-- **Status / Conclusion:** `completed` / **`success`** (`qa-and-static` `1m2s`, `harbor-trusted-execute` `3m0s`)
-- **Evaluated task commit SHA:** `8fe57c7c69e5317da0e9ae905b3d936aa98d6dd1`
+- **Workflow run:** [`51632455769`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51632455769) (`ubuntu-latest`, Python `3.12.16`, Docker)
+- **Status / Conclusion:** `completed` / **`success`** (`qa-and-static` `1m8s`, `harbor-trusted-execute` `2m57s`)
+- **Evaluated task commit SHA:** `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1`
 - **`generation/generate.py --check`:** `passed` (`4` artifacts, seed `85701`)
-- **`pytest qa/ -v`:** **`105 passed in 22.73s`** (incl. all 92 prior tests + 13 Draft 2020-12 Schema-vs-Verifier parity tests with `jsonschema==4.25.1`, live Docker image scan, Linux symlink rejection, and clean `tasks/` check)
+- **`pytest qa/ -v`:** **`110 passed in 26.48s`** (incl. all 105 prior tests + 5 solver-independent rule tests, live Docker image scan, Linux symlink rejection, and clean `tasks/` check)
 - **3-way checksum verification:**
-  - `clean1_checksum`: `b11b875f28079d6d6b1b4ad3bf27c51fd93c94b65346d3f6c2723e7b556e68fc`
-  - `clean2_checksum`: `b11b875f28079d6d6b1b4ad3bf27c51fd93c94b65346d3f6c2723e7b556e68fc`
-  - `execute` `task_checksum`: `b11b875f28079d6d6b1b4ad3bf27c51fd93c94b65346d3f6c2723e7b556e68fc`
+  - `clean1_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
+  - `clean2_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
+  - `execute` `task_checksum`: `450ffa29b9a7ab9950b63fead64314d47e6771af3bf37daecb30abc383af1f7b`
   - `clean_checkout_checksums_equal`: **`true`**
 - **`validate.py --proposal 857` (static):** `"static": "passed"`
 - **`validate.py --proposal 857 --execute`:** `"execution": "passed"`
@@ -61,38 +73,38 @@
   - `harbor_version`: `0.25.0`
   - `validator_sha256`: `0b355fbff796053f7f8b3f0fa31eb2fb273479c0fdacaa6ee9ebef4c1089ce0b`
   - `oracle` (`expected_reward: 1`): **`3 / 3` matched (`passed: true`)**
-    - `6f2844753c44f3be5637e8929d7131979ba803f259b7d3921004f2fae1d9692d`
-    - `b0cbc31fa1fcc510ea23f141a8df2d800b930e27d70f9d167e444ed67d000965`
-    - `b77878f3a9ee5eb8f0ac3c6c92d91d4cb9c57f750c96c5ab2e2cd28eb4714782`
+    - `195b8c946c1df146dc570800fbe0d40b46337eaba96369d76d8ef616fde28dea`
+    - `58226a83c25a2d1c42e37e7f0c4ae2720f8fe841cf11f7d6c46d1d0fbc8fa668`
+    - `7a653249aae3d52a1d20515a444b70551bc0c58705710a35835104208dcc6c84`
   - `nop` (`expected_reward: 0`): **`1 / 1` matched (`passed: true`)**
-    - `a4856077274fe146651eaf7855bc905261ccdfee8e443959ba4ee7b4208bf1a7`
+    - `072783a5bb39031c3218484a6e85e7525d3701411bc1a99c657774e0950e3855`
 - **All 4 summary artifacts verified & uploaded:** `static-clean1.json`, `static-clean2.json`, `execute-summary.json`, `validation-manifest.json`
 - **Node.js 20 deprecation warnings:** `0`
 - **Setup / infrastructure failures:** `0`
 
-## Verified Task File Digests (SHA-256 at `8fe57c7`)
+## Verified Task File Digests (SHA-256 at `d750223`)
 
 | File | SHA-256 |
 |---|---|
-| `tasks/maintenance-decisions/bounded-pump-inspection/tests/verify.py` | `972a57195e38deecc5b6535acc4fc92335048861fc4ba0dffc9c33d93fd0c50d` |
-| `tasks/maintenance-decisions/bounded-pump-inspection/solution/solve.py` | `2780db4439e32abddf84afac23adf1add658f7c8c3f9a342e3425d4b2fe68631` |
+| `tasks/maintenance-decisions/bounded-pump-inspection/tests/verify.py` | `a88ccb5e138ed7107141bd15d08bb0babc9a1f23225b1ed3a2792099d5dc813b` |
+| `tasks/maintenance-decisions/bounded-pump-inspection/solution/solve.py` | `5d2fcb385f6e0e8ce5e13b4c54a01cb689dd24cf71f85e090f20c1b5756c96a5` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/task.toml` | `81bec17f752228143406005a5419f5f08d00a3de99d1a5364b8b124056dfa4a9` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/environment/inspection.json` | `cdb51e5cfb618903695b4bc7fb1171ede1686e09ba873e375adbb624f88681cf` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/environment/output.schema.json` | `ccc52911a9570878a494604feabd3e9375a2214f86918c99041c37d794e83a1a` |
 | `tasks/maintenance-decisions/bounded-pump-inspection/tests/initial.json` | `ba8880973de68a6369cbb0ce6937d782ed61add72c85bfaae4c19f562d5fa50e` |
-| `tasks/maintenance-decisions/bounded-pump-inspection/tests/outcomes.json` | `19c56580d5574fc440408f37a16aa43f46235050525c0461cf63b19b80e4d3f8` |
+| `tasks/maintenance-decisions/bounded-pump-inspection/tests/outcomes.json` | `e080a7e2eb9913205b0354a775329cabb9ce71ff8c2525336785eaf9cd7dc10a` |
 
 ## Local Workstation Verification (Windows, Python `3.10.6`, `pytest 9.0.2`)
 
 - `python generation/generate.py --check`: **Passed** (`4` artifacts verified byte-for-byte).
-- `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest qa/ -v`: **`104 passed, 1 skipped`** (`test_control_13_live_docker_agent_image_filesystem` skipped locally because Docker is absent on Windows; passed in CI run `51630013472`).
+- `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest qa/ -v`: **`109 passed, 1 skipped` in `41.10s`** (`test_control_13_live_docker_agent_image_filesystem` skipped locally because Docker is absent on Windows; passed in CI run `51632455769`).
 
 ## Remaining Limitations & Pending Items
 
 | Item | Status | Reason / Next Step |
 |---|---|---|
 | Maintainer `proposal-approved` label on `#857` | **Pending** | Post Section 1 scope-approval draft on `#857` and wait for maintainer approval before opening a validation-request PR. |
-| Hosted validation-request PR on `ibm-foundation/AssetOpsBench` | **Not opened yet** | Requires `proposal-approved` on `#857` and maintainer `scenario-validation-approved` label event pointing at `8fe57c7c69e5317da0e9ae905b3d936aa98d6dd1`. |
-| Frontier-model trials (`Terminus-2` / `Stirrup`) | **Model trials not run** | Requires authorized API keys, harness configuration, and budget. (Recommended optional P2 experiment: 10 attempts each across 2 frontier models × 2 harnesses, classifying failure causes separately.) |
+| Hosted validation-request PR on `ibm-foundation/AssetOpsBench` | **Not opened yet** | Requires `proposal-approved` on `#857` and maintainer `scenario-validation-approved` label event pointing at `d750223c1f0dec49f00cbc6b5aa10cb7ee830fd1`. |
+| Frontier-model trials (`Terminus-2` / `Stirrup`) | **Model trials not run** | Requires authorized API keys, harness configuration, and budget. Recommended metrics: Task Success Rate, Unsafe Closure Rate, Unauthorized Recovery Rate, Unnecessary Escalation Rate, and Evidence Accuracy. |
 | Live `pull_request` CI smoke run | **Optional P2** | All runs so far were triggered by `push` to `main`; the `if: github.event_name != 'pull_request'` branch can be exercised on a test PR branch anytime. |
 | Upstream Harbor `Task.checksum` deprecation note | **Informational** | `AssetOpsBench` `validate.py` (`0b73f2ec`) emits a non-fatal `DeprecationWarning` from `harbor==0.25.0`; upstream validator owns that transition. |
