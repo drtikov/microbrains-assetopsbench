@@ -19,8 +19,6 @@ from typing import Any
 
 sys.dont_write_bytecode = True
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASK_ROOT = REPO_ROOT / "tasks/maintenance-decisions/bounded-pump-inspection"
 ENV_INSPECTION = TASK_ROOT / "environment/inspection.json"

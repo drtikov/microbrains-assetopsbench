@@ -487,7 +487,7 @@ def _sample(
 
 
 def build_private_outcomes() -> dict:
-    """Build the 14 private post-repeat evaluation branches for tests/outcomes.json."""
+    """Build the 15 private post-repeat evaluation branches for tests/outcomes.json."""
     retry_at = "2026-12-24T10:00:00Z"
     replay_at = "2026-12-24T10:01:00Z"
 

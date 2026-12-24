@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           python3.12 generation/generate.py --check
-          python3.12 -m pip install pytest==9.0.2 jsonschema==4.25.1
+          python3.12 -m pip install pytest==9.0.3 jsonschema==4.25.1
           python3.12 -m pytest qa/ -v
 
       - name: Verify clean tasks directory (no bytecode or cache artifacts)

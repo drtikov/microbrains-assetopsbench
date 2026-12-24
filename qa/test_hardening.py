@@ -21,8 +21,6 @@ from typing import Any
 
 sys.dont_write_bytecode = True
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASK_ROOT = REPO_ROOT / "tasks/maintenance-decisions/bounded-pump-inspection"
 ENV_INSPECTION = TASK_ROOT / "environment/inspection.json"
@@ -144,10 +142,6 @@ def test_malformed_types_never_trigger_verifier_internal_error(tmp_path: Path) -
     checked = 0
     for field_name, path in FIELD_PATHS:
         for val_name, val in BAD_VALUES:
-            # Skip valid exact defaults for numeric bounds where 0/60 wouldn't collide,
-            # or allow any invalid mutation that changes the policy.
-            if field_name == "predicate.min_sec" and val_name == "int":
-                pass
             doc = copy.deepcopy(base)
             _set_nested(doc, path, val)
             rc, reward, diag, stderr = _run_cli(

@@ -21,7 +21,7 @@
   "generator": {
     "bytes": 34172,
     "path": "generation/generate.py",
-    "sha256": "83c34c6268a0725bc41ac9292043e3070caf1beea27804d0353a62dc698a938a"
+    "sha256": "e80c947b888810adab707b755f78f92dc48f759c72e661fb6a844c98f94d0051"
   },
   "proposal_issue": 857,
   "public_task_seed": 85701,

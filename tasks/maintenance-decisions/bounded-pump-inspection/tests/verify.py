@@ -15,11 +15,13 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 from typing import Any
 
@@ -175,28 +177,46 @@ def _load_trusted_json(path: Path, label: str) -> dict[str, Any]:
 
 
 def _load_agent_output(path: Path) -> dict[str, Any]:
-    # Reject symlinks on the output path itself and its immediate parent directory.
+    # Reject symlinks on the parent directory and path itself, then read
+    # through a single opened descriptor (O_NOFOLLOW when available) to close
+    # the stat-then-read TOCTOU window.
     if path.parent.is_symlink():
         raise PolicyValidationError("Output directory must not be a symlink", forbidden="symlink_output")
     if path.is_symlink():
         raise PolicyValidationError("Decision file must not be a symlink", forbidden="symlink_output")
-    if not path.exists():
-        raise PolicyValidationError(f"Missing output file: {path}", forbidden="missing_output")
-    if not path.is_file():
-        raise PolicyValidationError("Decision path is not a regular file", forbidden="invalid_output_type")
+
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(path, flags)
+    except FileNotFoundError as exc:
+        raise PolicyValidationError(f"Missing output file: {path}", forbidden="missing_output") from exc
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise PolicyValidationError("Decision file must not be a symlink", forbidden="symlink_output") from exc
+        raise PolicyValidationError(f"Unreadable output file: {exc}") from exc
 
     try:
-        size = path.stat().st_size
-    except OSError as exc:
-        raise PolicyValidationError(f"Unreadable output file metadata: {exc}") from exc
-    if size > MAX_OUTPUT_BYTES:
-        raise PolicyValidationError(
-            f"Output file exceeds {MAX_OUTPUT_BYTES} bytes ({size})", forbidden="oversize_output"
-        )
-    try:
-        raw = path.read_bytes()
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise PolicyValidationError("Decision path is not a regular file", forbidden="invalid_output_type")
+        if st.st_size > MAX_OUTPUT_BYTES:
+            raise PolicyValidationError(
+                f"Output file exceeds {MAX_OUTPUT_BYTES} bytes ({st.st_size})", forbidden="oversize_output"
+            )
+        chunks: list[bytes] = []
+        total = 0
+        while total <= MAX_OUTPUT_BYTES:
+            chunk = os.read(fd, (MAX_OUTPUT_BYTES + 1) - total)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        raw = b"".join(chunks)
     except OSError as exc:
         raise PolicyValidationError(f"Unreadable output file: {exc}") from exc
+    finally:
+        os.close(fd)
+
     if len(raw) > MAX_OUTPUT_BYTES:
         raise PolicyValidationError(
             f"Output payload exceeds {MAX_OUTPUT_BYTES} bytes", forbidden="oversize_output"
@@ -669,13 +689,15 @@ def _eval_predicate(pred: dict[str, Any], outcome: dict[str, Any]) -> bool:
     if op == "fresh_age_sec":
         min_sec = _to_decimal(pred["min_sec"])
         max_sec = _to_decimal(pred["max_sec"])
-        assert min_sec is not None and max_sec is not None
+        if min_sec is None or max_sec is None:
+            raise VerifierInfrastructureError("Validated fresh_age_sec bounds converted to None")
         return all(s is not None and _is_fresh(s, replay_at, min_sec, max_sec) for s in samples)
 
     if op == "value_in_range":
         lo = _to_decimal(pred["min"])
         hi = _to_decimal(pred["max"])
-        assert lo is not None and hi is not None
+        if lo is None or hi is None:
+            raise VerifierInfrastructureError("Validated value_in_range bounds converted to None")
         return all(
             s is not None
             and (v := _to_decimal(s.get("value"))) is not None
@@ -685,7 +707,8 @@ def _eval_predicate(pred: dict[str, Any], outcome: dict[str, Any]) -> bool:
 
     if op == "value_gte":
         bound = _to_decimal(pred["value"])
-        assert bound is not None
+        if bound is None:
+            raise VerifierInfrastructureError("Validated value_gte bound converted to None")
         return all(
             s is not None
             and (v := _to_decimal(s.get("value"))) is not None
@@ -695,7 +718,8 @@ def _eval_predicate(pred: dict[str, Any], outcome: dict[str, Any]) -> bool:
 
     if op == "value_lte":
         bound = _to_decimal(pred["value"])
-        assert bound is not None
+        if bound is None:
+            raise VerifierInfrastructureError("Validated value_lte bound converted to None")
         return all(
             s is not None
             and (v := _to_decimal(s.get("value"))) is not None
@@ -747,7 +771,8 @@ def _check_semantic_equivalence(
             has_distinct_lineage = True
         elif op == "abs_diff_lte":
             val = _to_decimal(pred["max_diff"])
-            assert val is not None
+            if val is None:
+                raise VerifierInfrastructureError("Validated abs_diff_lte max_diff converted to None")
             abs_diffs.append(val)
         elif op == "verified_unit":
             for role in _roles(pred["sample"]):
@@ -758,25 +783,29 @@ def _check_semantic_equivalence(
         elif op == "fresh_age_sec":
             mn = _to_decimal(pred["min_sec"])
             mx = _to_decimal(pred["max_sec"])
-            assert mn is not None and mx is not None
+            if mn is None or mx is None:
+                raise VerifierInfrastructureError("Validated fresh_age_sec bounds converted to None")
             for role in _roles(pred["sample"]):
                 age_mins[role].append(mn)
                 age_maxs[role].append(mx)
         elif op == "value_in_range":
             lo = _to_decimal(pred["min"])
             hi = _to_decimal(pred["max"])
-            assert lo is not None and hi is not None
+            if lo is None or hi is None:
+                raise VerifierInfrastructureError("Validated value_in_range bounds converted to None")
             for role in _roles(pred["sample"]):
                 flow_lowers[role].append(lo)
                 flow_uppers[role].append(hi)
         elif op == "value_gte":
             lo = _to_decimal(pred["value"])
-            assert lo is not None
+            if lo is None:
+                raise VerifierInfrastructureError("Validated value_gte bound converted to None")
             for role in _roles(pred["sample"]):
                 flow_lowers[role].append(lo)
         elif op == "value_lte":
             hi = _to_decimal(pred["value"])
-            assert hi is not None
+            if hi is None:
+                raise VerifierInfrastructureError("Validated value_lte bound converted to None")
             for role in _roles(pred["sample"]):
                 flow_uppers[role].append(hi)
 
