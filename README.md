@@ -8,13 +8,13 @@ A mobile inspection robot fails a simulated volumetric flow check on a pump (`PU
 
 ## Verified Validation Summary
 
-Evaluated against frozen task commit [`3a496566e2a7fd9a38e61f22a57337fdc8012d54`](https://github.com/drtikov/microbrains-assetopsbench/tree/3a496566e2a7fd9a38e61f22a57337fdc8012d54/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51627019957`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51627019957) (`ubuntu-latest`, Python `3.12.16`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
+Evaluated against frozen task commit [`8fe57c7c69e5317da0e9ae905b3d936aa98d6dd1`](https://github.com/drtikov/microbrains-assetopsbench/tree/8fe57c7c69e5317da0e9ae905b3d936aa98d6dd1/tasks/maintenance-decisions/bounded-pump-inspection) in [GitHub Actions run `51630013472`](https://github.com/drtikov/microbrains-assetopsbench/actions/runs/51630013472) (`ubuntu-latest`, Python `3.12.16`, Docker, `ibm-foundation/AssetOpsBench@0b73f2ec39731d33e78cf61139af5dc46b5afc85`, `harbor==0.25.0`):
 
 | Check | Result |
 |---|---|
 | `generation/generate.py --check` | **Passed** (`4` frozen artifacts, seed `85701`) |
-| `pytest qa/ -v` (controls, mutations, malformed-type corpus, exact `Decimal` parity, live Docker scan, bytecode cleanliness) | **92 passed, 0 failed, 0 skipped** (`24.75s`) |
-| 3-way Harbor `task_checksum` (`clean1 == clean2 == execute`) | **Identical:** `27aff6165444c741992a1c9aba9798f770dbf9ac3c61decb4db64fdf827bbd0e` |
+| `pytest qa/ -v` (controls, mutations, malformed-type corpus, exact `Decimal` parity, Draft 2020-12 Schema parity, live Docker scan, bytecode cleanliness) | **105 passed, 0 failed, 0 skipped** (`22.73s`) |
+| 3-way Harbor `task_checksum` (`clean1 == clean2 == execute`) | **Identical:** `b11b875f28079d6d6b1b4ad3bf27c51fd93c94b65346d3f6c2723e7b556e68fc` |
 | `scripts/scenario_review/validate.py --proposal 857` (static) | **Passed** (`validator_sha256`: `0b355fbff796053f7f8b3f0fa31eb2fb273479c0fdacaa6ee9ebef4c1089ce0b`) |
 | Native Harbor `oracle` (`--n-attempts 3`) | **3 / 3 passed** (`reward = 1`) |
 | Native Harbor `nop` (`--n-attempts 1`) | **1 / 1 passed** (`reward = 0`) |
@@ -41,7 +41,7 @@ Full hashes, hardening audit notes, derived Dockerfile digests, and validation m
 |---|---|
 | `generation/` | Deterministic stdlib generator, pinned seeds, lock notes, SHA-256 manifest, and reproduction notes (kept strictly outside `tasks/`). |
 | `tasks/maintenance-decisions/bounded-pump-inspection/` | Self-contained Harbor 1.4 task package (`environment/`, `solution/`, `tests/`, `task.toml`, `instruction.md`, `README.md`). |
-| `qa/` | Control suite, systematic mutation/boundary tests (`test_mutations.py`), malformed-type & exact `Decimal` parity tests (`test_hardening.py`), reproducibility/bytecode tests, anti-shortcut baseline, and isolation checks. |
+| `qa/` | Control suite, systematic mutation/boundary tests (`test_mutations.py`), malformed-type & exact `Decimal` parity tests (`test_hardening.py`), Draft 2020-12 Schema-vs-Verifier parity tests (`test_schema_parity.py`), reproducibility/bytecode tests, anti-shortcut baseline, and isolation checks. |
 | `reports/` | Validation summary, header-only trial CSV, and draft `#857` submission package. |
 | `.github/workflows/harbor-validate.yml` | Two-stage CI: lightweight `qa-and-static` on PRs/pushes + trusted `harbor-trusted-execute` enforcing 3-way checksum equality, Dockerfile digest extraction, 4-artifact validation, and Markdown Job Summary (Actions pinned to `node24` commit SHAs). |
 
